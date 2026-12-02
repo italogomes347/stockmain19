@@ -2147,3 +2147,116 @@ button:disabled {
 .app-shell[data-theme=dark] .supplier-admin__count{background:#293750;color:#cbd5e1}
 @media(max-width:760px){.supplier-admin__stats{grid-template-columns:1fr 1fr}.supplier-admin__welcome{align-items:flex-start;flex-direction:column}.supplier-admin__form{grid-template-columns:1fr}.supplier-admin__form-actions{grid-column:1}.supplier-admin__form-panel{padding:0 15px 16px}.supplier-admin__table{min-width:640px}}
 @media(max-width:440px){.supplier-admin__stats{grid-template-columns:1fr}.supplier-admin__toolbar{width:100%}.supplier-admin__toolbar .button{flex:1;justify-content:center}}
+
+
+/* Alinhamento das ações de segurança e sessão */
+.password-change-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  padding: 0 22px 22px;
+}
+.password-change-form > label {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 7px;
+  color: #475467;
+  font-size: 12px;
+  font-weight: 600;
+}
+.password-change-form > label input {
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid #dce2ec;
+  border-radius: 8px;
+  background: #fff;
+  color: #182230;
+  font: inherit;
+}
+.password-change-form > label small {
+  color: #8490a3;
+  font-size: 11px;
+  font-weight: 400;
+}
+.password-change-actions {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  grid-column: 1;
+  padding-top: 2px;
+}
+.account-session-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 22px 22px;
+}
+.mobile-password-panel {
+  display: grid;
+  gap: 0;
+}
+.mobile-password-panel .panel__header {
+  padding-bottom: 14px;
+}
+.password-change-form--mobile {
+  display: grid;
+  gap: 13px;
+  padding: 0 14px 16px;
+  border: 0;
+  background: transparent;
+}
+.password-change-form--mobile > label {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+.password-change-form--mobile > label input {
+  width: 100%;
+  min-width: 0;
+}
+.mobile-password-actions {
+  display: flex;
+  width: 100%;
+  justify-content: stretch;
+  padding-top: 2px;
+}
+.mobile-password-actions .mobile-primary-action {
+  width: 100%;
+  margin: 0;
+}
+.mobile-logout-panel {
+  display: grid;
+  gap: 13px;
+  padding: 16px;
+  border: 1px solid #e6eaf1;
+  border-radius: 12px;
+  background: #fff;
+}
+.mobile-logout-panel > div strong {
+  display: block;
+  color: #27334a;
+  font-size: 13px;
+}
+.mobile-logout-panel > div p {
+  margin: 5px 0 0;
+  color: #8490a3;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.mobile-logout-panel .mobile-primary-action {
+  width: 100%;
+  margin: 0;
+}
+.app-shell[data-theme="dark"] .password-change-form > label { color: #cbd5e1; }
+.app-shell[data-theme="dark"] .password-change-form > label input { color: #edf2fb; background: #172337; border-color: #3b4a63; }
+.app-shell[data-theme="dark"] .mobile-logout-panel { background: #1b2638; border-color: #2b3950; }
+.app-shell[data-theme="dark"] .mobile-logout-panel > div strong { color: #edf2fb; }
+.app-shell[data-theme="dark"] .mobile-logout-panel > div p { color: #9aa9bf; }
+@media (max-width: 720px) {
+  .password-change-form { padding: 0 16px 18px; }
+  .account-session-actions { padding: 0 16px 18px; }
+}
