@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import ProductDialog from './components/ProductDialog.jsx';
 import ProductDetailsDialog from './components/ProductDetailsDialog.jsx';
 import SuppliersPanel from './components/SuppliersPanel.jsx';
-import { getInventory, saveInventory, getProfile, updateProfile } from './services/api.js';
+import { getInventory, saveInventory, getProfile, updateProfile, changePassword } from './services/api.js';
 import { getCategoryData } from './data/initialData.js';
 import { calculateInventory, createProductId, formatCurrency, getProductStatus } from './utils/inventory.js';
 import {
@@ -59,6 +59,51 @@ const navigation = [
   { label: 'Fornecedores', icon: Users },
   { label: 'Relatórios', icon: TrendingUp }
 ];
+
+function PasswordChangeForm({ mobile = false }) {
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setMessage('');
+    setError('');
+    if (newPassword !== confirmPassword) {
+      setError('A confirmação não corresponde à nova senha.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await changePassword(currentPassword, newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setMessage('Senha alterada com sucesso.');
+    } catch (requestError) {
+      setError(requestError.message || 'Não foi possível alterar a senha.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <article className={mobile ? 'mobile-password-panel' : 'panel'} style={mobile ? undefined : { marginTop: 16 }}>
+      <div className="panel__header"><div><h2>Segurança da conta</h2><p>Altere a senha usada para entrar no StockMain.</p></div></div>
+      <form className={mobile ? 'mobile-profile-form' : 'profile-editor'} onSubmit={handleSubmit}>
+        <label className={mobile ? undefined : 'profile-editor__field'}>Senha atual<input type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" required /></label>
+        <label className={mobile ? undefined : 'profile-editor__field'}>Nova senha<input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={10} maxLength={128} autoComplete="new-password" required /><small>Use de 10 a 128 caracteres.</small></label>
+        <label className={mobile ? undefined : 'profile-editor__field'}>Confirmar nova senha<input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={10} maxLength={128} autoComplete="new-password" required /></label>
+        <div className={mobile ? undefined : 'profile-editor__actions'}><button className={mobile ? 'mobile-primary-action' : 'button button--primary'} type="submit" disabled={busy}>{busy ? 'Salvando...' : 'Salvar nova senha'}</button></div>
+        {error && <p className={mobile ? 'mobile-note' : 'auth-error'} role="alert">{error}</p>}
+        {message && <p className={mobile ? 'mobile-note' : ''} role="status">{message}</p>}
+      </form>
+    </article>
+  );
+}
 
 function MetricCard({ label, value, detail, trend, icon: Icon, tone }) {
   return (
@@ -186,6 +231,7 @@ function MobileWorkspace({ user, activePage, products, activities, filteredProdu
           <button className="mobile-primary-action" type="submit" disabled={profileBusy}>{profileBusy ? 'Salvando...' : 'Salvar perfil'}</button>
           {profileMessage && <p className="mobile-note" role="status">{profileMessage}</p>}
         </form>
+        <PasswordChangeForm mobile />
         <div className="mobile-settings-list"><div><span><Settings size={18} /></span><div><strong>Preferências do sistema</strong><small>Personalização e experiência</small></div><ChevronDown size={17} /></div><div><span><Bell size={18} /></span><div><strong>Notificações</strong><small>Alertas de estoque e atividades</small></div><ChevronDown size={17} /></div><div><span><CircleHelp size={18} /></span><div><strong>Ajuda e suporte</strong><small>Orientações sobre o StockMain</small></div><ChevronDown size={17} /></div></div>
         <div className="mobile-note">Gerencie as informações do seu perfil e as preferências da sua conta.</div>
       </section>
@@ -897,6 +943,7 @@ function InventoryApp({ user, onLogout, onProfileUpdate }) {
                   <div className="profile-editor__actions"><button className="button button--primary" type="submit" disabled={profileBusy}>{profileBusy ? 'Salvando...' : 'Salvar alterações'}</button>{profileMessage && <span role="status">{profileMessage}</span>}</div>
                 </form>
               </article>
+              <PasswordChangeForm />
               <article className="panel" style={{ marginTop: 16 }}><div className="panel__header"><div><h2>Armazenamento</h2><p>Os dados são guardados em arquivos JSON no Google Drive da aplicação.</p></div></div><p className="empty-state">O acesso ao Drive é interno. Você não precisa conectar uma conta Google.</p></article>
             </>
           )}
