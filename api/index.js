@@ -288,6 +288,45 @@ export default async function handler(req, res) {
     const cookies = parseCookies(req);
     const session = readSession(cookies[COOKIE_NAME]);
 
+    if (action === 'adminSetupStatus') {
+      const account = await getUserFiles();
+      const adminExists = account.users.some((item) => item.email === ADMIN_EMAIL);
+      return send(res, 200, { setupAvailable: !adminExists });
+    }
+
+    if (action === 'bootstrapAdmin') {
+      const configuredToken = String(process.env.ADMIN_SETUP_TOKEN || '');
+      const suppliedToken = String(body.token || '');
+      const expected = Buffer.from(configuredToken);
+      const supplied = Buffer.from(suppliedToken);
+      if (configuredToken.length < 32 || supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+        return send(res, 403, { error: 'Chave de configuração inválida.' });
+      }
+      const name = String(body.name || '').trim();
+      const password = String(body.password || '');
+      if (name.length < 2 || name.length > 80) return send(res, 400, { error: 'Informe um nome entre 2 e 80 caracteres.' });
+      if (password.length < 10 || password.length > 128) return send(res, 400, { error: 'A senha deve ter entre 10 e 128 caracteres.' });
+      const account = await getUserFiles();
+      if (account.users.some((item) => item.email === ADMIN_EMAIL)) {
+        return send(res, 409, { error: 'A conta administradora já foi configurada.' });
+      }
+      const passwordData = await hashPassword(password);
+      const adminUser = {
+        id: randomUUID(),
+        name,
+        email: ADMIN_EMAIL,
+        role: 'admin',
+        active: true,
+        passwordSalt: passwordData.salt,
+        passwordHash: passwordData.hash,
+        createdAt: new Date().toISOString()
+      };
+      account.users.push(adminUser);
+      await writeJsonFile('usuarios.json', account.loginsId, account.users);
+      setCookie(res, signSession(adminUser));
+      return send(res, 201, { authenticated: true, user: publicUser(adminUser) });
+    }
+
     if (action === 'session') {
       if (!session) return send(res, 200, { authenticated: false });
       const account = await getUserFiles();
