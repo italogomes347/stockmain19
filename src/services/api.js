@@ -44,3 +44,7 @@ export function getProfile() {
 export function updateProfile(profile) {
   return request('updateProfile', profile);
 }
+
+export function changePassword(currentPassword, newPassword) {
+  return request('changePassword', { currentPassword, newPassword });
+}
