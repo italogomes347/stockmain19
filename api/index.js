@@ -359,6 +359,19 @@ export default async function handler(req, res) {
       return send(res, 200, { success: true });
     }
 
+    if (action === 'changePassword') {
+      const currentPassword = String(body.currentPassword || '');
+      const newPassword = String(body.newPassword || '');
+      if (newPassword.length < 10 || newPassword.length > 128) return send(res, 400, { error: 'A nova senha deve ter entre 10 e 128 caracteres.' });
+      if (!(await verifyPassword(currentPassword, currentUser.passwordSalt, currentUser.passwordHash))) return send(res, 400, { error: 'A senha atual está incorreta.' });
+      const passwordData = await hashPassword(newPassword);
+      currentUser.passwordSalt = passwordData.salt;
+      currentUser.passwordHash = passwordData.hash;
+      currentUser.sessionVersion = Number(currentUser.sessionVersion || 0) + 1;
+      await writeJsonFile('usuarios.json', account.loginsId, account.users);
+      setCookie(res, signSession(currentUser));
+      return send(res, 200, { success: true });
+    }
     if (action === 'listManagedUsers') {
       if (!isAdmin) return send(res, 403, { error: 'Somente o administrador pode consultar todas as contas.' });
       return send(res, 200, { users: account.users.map(publicUser).sort((a, b) => (a.role === 'admin' ? -1 : a.role === 'supplier' ? -2 : 0) - (b.role === 'admin' ? -1 : b.role === 'supplier' ? -2 : 0) || a.name.localeCompare(b.name, 'pt-BR')) });
