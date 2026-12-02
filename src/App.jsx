@@ -152,7 +152,7 @@ function MobileProductCard({ product, onSelectProduct }) {
   );
 }
 
-function MobileWorkspace({ user, activePage, products, activities, filteredProducts, productsCount, movementsToday, searchTerm, setSearchTerm, selectPage, onCreateProduct, onSelectProduct, exportReport, profileForm, setProfileForm, onAvatarChange, onProfileSave, profileBusy, profileMessage }) {
+function MobileWorkspace({ user, activePage, products, activities, filteredProducts, productsCount, movementsToday, searchTerm, setSearchTerm, selectPage, onCreateProduct, onSelectProduct, exportReport, profileForm, setProfileForm, onAvatarChange, onProfileSave, profileBusy, profileMessage, onLogout }) {
   let content;
 
   if (activePage === 'Visão geral') {
@@ -233,6 +233,7 @@ function MobileWorkspace({ user, activePage, products, activities, filteredProdu
         </form>
         <PasswordChangeForm mobile />
         <div className="mobile-settings-list"><div><span><Settings size={18} /></span><div><strong>Preferências do sistema</strong><small>Personalização e experiência</small></div><ChevronDown size={17} /></div><div><span><Bell size={18} /></span><div><strong>Notificações</strong><small>Alertas de estoque e atividades</small></div><ChevronDown size={17} /></div><div><span><CircleHelp size={18} /></span><div><strong>Ajuda e suporte</strong><small>Orientações sobre o StockMain</small></div><ChevronDown size={17} /></div></div>
+        <button className="mobile-primary-action mobile-primary-action--secondary" type="button" onClick={onLogout}><span>Sair da conta</span></button>
         <div className="mobile-note">Gerencie as informações do seu perfil e as preferências da sua conta.</div>
       </section>
     );
@@ -944,12 +945,16 @@ function InventoryApp({ user, onLogout, onProfileUpdate }) {
                 </form>
               </article>
               <PasswordChangeForm />
+              <article className="panel" style={{ marginTop: 16 }}>
+                <div className="panel__header"><div><h2>Sessão da conta</h2><p>Encerre seu acesso ao StockMain neste dispositivo.</p></div></div>
+                <div className="profile-editor__actions"><button className="button button--secondary" type="button" onClick={onLogout}>Sair da conta</button></div>
+              </article>
               <article className="panel" style={{ marginTop: 16 }}><div className="panel__header"><div><h2>Armazenamento</h2><p>Os dados são guardados em arquivos JSON no Google Drive da aplicação.</p></div></div><p className="empty-state">O acesso ao Drive é interno. Você não precisa conectar uma conta Google.</p></article>
             </>
           )}
         </div>
         </div>
-        <MobileWorkspace user={user} activePage={activePage} products={products} activities={activities} filteredProducts={filteredProducts} productsCount={products.length} movementsToday={movementsToday} searchTerm={searchTerm} setSearchTerm={setSearchTerm} selectPage={selectPage} onCreateProduct={() => setIsProductDialogOpen(true)} onSelectProduct={setSelectedProduct} exportReport={exportReport} profileForm={profileForm} setProfileForm={setProfileForm} onAvatarChange={handleAvatarChange} onProfileSave={handleProfileSave} profileBusy={profileBusy} profileMessage={profileMessage} />
+        <MobileWorkspace user={user} activePage={activePage} products={products} activities={activities} filteredProducts={filteredProducts} productsCount={products.length} movementsToday={movementsToday} searchTerm={searchTerm} setSearchTerm={setSearchTerm} selectPage={selectPage} onCreateProduct={() => setIsProductDialogOpen(true)} onSelectProduct={setSelectedProduct} exportReport={exportReport} profileForm={profileForm} setProfileForm={setProfileForm} onAvatarChange={handleAvatarChange} onProfileSave={handleProfileSave} profileBusy={profileBusy} profileMessage={profileMessage} onLogout={onLogout} />
         <nav className="mobile-bottom-nav" aria-label="Navegação mobile">
           {mobileTabs.filter(({ label }) => label !== 'Fornecedores' || ['admin', 'supplier'].includes(user?.role)).map(({ label, icon: Icon }) => (
             <button className={`mobile-bottom-nav__item ${activePage === label ? 'mobile-bottom-nav__item--active' : ''}`} key={label} type="button" onClick={() => selectPage(label)} aria-current={activePage === label ? 'page' : undefined}>
