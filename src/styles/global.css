@@ -2260,3 +2260,5 @@ button:disabled {
   .password-change-form { padding: 0 16px 18px; }
   .account-session-actions { padding: 0 16px 18px; }
 }
+
+.password-change-form > label { grid-row: auto; grid-column: 1; align-self: stretch; }
