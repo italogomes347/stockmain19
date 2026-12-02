@@ -982,6 +982,21 @@ function App() {
   const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
+  const [adminSetupAvailable, setAdminSetupAvailable] = useState(false);
+  const [adminSetupToken, setAdminSetupToken] = useState('');
+
+  useEffect(() => {
+    fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      cache: 'no-store',
+      body: JSON.stringify({ action: 'adminSetupStatus' })
+    })
+      .then((response) => response.json())
+      .then((data) => setAdminSetupAvailable(Boolean(data.setupAvailable)))
+      .catch(() => setAdminSetupAvailable(false));
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1070,7 +1085,9 @@ function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({ action: authMode, ...authForm })
+        body: JSON.stringify(authMode === 'adminSetup'
+          ? { action: 'bootstrapAdmin', token: adminSetupToken, name: authForm.name, password: authForm.password }
+          : { action: authMode, ...authForm })
       });
       const data = await parseApiResponse(response);
       if (!response.ok) throw new Error(data.error || 'Não foi possível autenticar.');
@@ -1104,17 +1121,25 @@ function App() {
         <section className="auth-card">
           <span className="auth-brand">stock<span>main</span></span>
           <p className="auth-eyebrow">GESTÃO INTELIGENTE DE ESTOQUE</p>
-          <h1>{authMode === 'login' ? 'Acesse sua conta' : 'Crie sua conta'}</h1>
-          <p className="auth-description">{authMode === 'login' ? 'Entre para acessar os dados do seu estoque.' : 'Cadastre-se para criar seu espaço de trabalho.'}</p>
+          <h1>{authMode === 'adminSetup' ? 'Configurar administrador' : authMode === 'login' ? 'Acesse sua conta' : 'Crie sua conta'}</h1>
+          <p className="auth-description">{authMode === 'adminSetup' ? 'Crie a conta principal do StockMain com acesso administrativo.' : authMode === 'login' ? 'Entre para acessar os dados do seu estoque.' : 'Cadastre-se para criar seu espaço de trabalho.'}</p>
           <form className="auth-form" onSubmit={submitAuth}>
-            {authMode === 'register' && <label>Nome completo<input name="name" value={authForm.name} onChange={updateAuthField} autoComplete="name" maxLength="80" required /></label>}
-            <label>E-mail<input name="email" type="email" value={authForm.email} onChange={updateAuthField} autoComplete="email" maxLength="254" required /></label>
-            <label>Senha<input name="password" type="password" value={authForm.password} onChange={updateAuthField} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} minLength="10" maxLength="128" required /></label>
-            {authMode === 'register' && <small className="auth-hint">Sua senha deve ter entre 10 e 128 caracteres.</small>}
+            {(authMode === 'register' || authMode === 'adminSetup') && <label>Nome completo<input name="name" value={authForm.name} onChange={updateAuthField} autoComplete="name" maxLength="80" required /></label>}
+            {authMode === 'adminSetup' ? (
+              <>
+                <label>E-mail administrativo<input value="italocaco101@gmail.com" readOnly /></label>
+                <label>Chave de configuração<input type="password" value={adminSetupToken} onChange={(event) => setAdminSetupToken(event.target.value)} autoComplete="off" required /></label>
+              </>
+            ) : (
+              <label>E-mail<input name="email" type="email" value={authForm.email} onChange={updateAuthField} autoComplete="email" maxLength="254" required /></label>
+            )}
+            <label>Senha<input name="password" type="password" value={authForm.password} onChange={updateAuthField} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} minLength={10} maxLength={128} required /></label>
+            {(authMode === 'register' || authMode === 'adminSetup') && <small className="auth-hint">Sua senha deve ter entre 10 e 128 caracteres.</small>}
             {authError && <p className="auth-error" role="alert">{authError}</p>}
-            <button className="button button--primary auth-submit" type="submit" disabled={authLoading}>{authLoading ? 'Aguarde...' : authMode === 'login' ? 'Entrar' : 'Criar conta'}</button>
+            <button className="button button--primary auth-submit" type="submit" disabled={authLoading}>{authLoading ? 'Aguarde...' : authMode === 'adminSetup' ? 'Criar administrador' : authMode === 'login' ? 'Entrar' : 'Criar conta'}</button>
           </form>
-          <p className="auth-switch">{authMode === 'login' ? 'Ainda não tem conta?' : 'Já possui uma conta?'} <button type="button" onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError(''); }}> {authMode === 'login' ? 'Criar conta' : 'Fazer login'}</button></p>
+          <p className="auth-switch">{authMode === 'login' ? 'Ainda não tem conta?' : 'Já possui uma conta?'} <button type="button" onClick={() => { setAuthMode(authMode === 'adminSetup' ? 'login' : authMode === 'login' ? 'register' : 'login'); setAuthError(''); }}> {authMode === 'login' ? 'Criar conta' : 'Fazer login'}</button></p>
+          {authMode === 'login' && adminSetupAvailable && <p className="auth-switch"><button type="button" onClick={() => { setAuthMode('adminSetup'); setAuthError(''); }}>Configurar conta administradora</button></p>}
           <p className="auth-security">O estoque é compartilhado entre as contas autorizadas e armazenado no Google Drive da aplicação.</p>
         </section>
       </main>
