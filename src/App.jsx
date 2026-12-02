@@ -93,11 +93,11 @@ function PasswordChangeForm({ mobile = false }) {
   return (
     <article className={mobile ? 'mobile-password-panel' : 'panel'} style={mobile ? undefined : { marginTop: 16 }}>
       <div className="panel__header"><div><h2>Segurança da conta</h2><p>Altere a senha usada para entrar no StockMain.</p></div></div>
-      <form className={mobile ? 'mobile-profile-form' : 'profile-editor'} onSubmit={handleSubmit}>
+      <form className={mobile ? 'mobile-profile-form password-change-form--mobile' : 'profile-editor password-change-form'} onSubmit={handleSubmit}>
         <label className={mobile ? undefined : 'profile-editor__field'}>Senha atual<input type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" required /></label>
         <label className={mobile ? undefined : 'profile-editor__field'}>Nova senha<input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={10} maxLength={128} autoComplete="new-password" required /><small>Use de 10 a 128 caracteres.</small></label>
         <label className={mobile ? undefined : 'profile-editor__field'}>Confirmar nova senha<input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={10} maxLength={128} autoComplete="new-password" required /></label>
-        <div className={mobile ? undefined : 'profile-editor__actions'}><button className={mobile ? 'mobile-primary-action' : 'button button--primary'} type="submit" disabled={busy}>{busy ? 'Salvando...' : 'Salvar nova senha'}</button></div>
+        <div className={mobile ? 'mobile-password-actions' : 'password-change-actions'}><button className={mobile ? 'mobile-primary-action' : 'button button--primary'} type="submit" disabled={busy}>{busy ? 'Salvando...' : 'Salvar nova senha'}</button></div>
         {error && <p className={mobile ? 'mobile-note' : 'auth-error'} role="alert">{error}</p>}
         {message && <p className={mobile ? 'mobile-note' : ''} role="status">{message}</p>}
       </form>
@@ -233,7 +233,7 @@ function MobileWorkspace({ user, activePage, products, activities, filteredProdu
         </form>
         <PasswordChangeForm mobile />
         <div className="mobile-settings-list"><div><span><Settings size={18} /></span><div><strong>Preferências do sistema</strong><small>Personalização e experiência</small></div><ChevronDown size={17} /></div><div><span><Bell size={18} /></span><div><strong>Notificações</strong><small>Alertas de estoque e atividades</small></div><ChevronDown size={17} /></div><div><span><CircleHelp size={18} /></span><div><strong>Ajuda e suporte</strong><small>Orientações sobre o StockMain</small></div><ChevronDown size={17} /></div></div>
-        <button className="mobile-primary-action mobile-primary-action--secondary" type="button" onClick={onLogout}><span>Sair da conta</span></button>
+        <article className="mobile-logout-panel"><div><strong>Sessão da conta</strong><p>Encerre seu acesso ao StockMain neste dispositivo.</p></div><button className="mobile-primary-action mobile-primary-action--secondary" type="button" onClick={onLogout}>Sair da conta</button></article>
         <div className="mobile-note">Gerencie as informações do seu perfil e as preferências da sua conta.</div>
       </section>
     );
@@ -947,7 +947,7 @@ function InventoryApp({ user, onLogout, onProfileUpdate }) {
               <PasswordChangeForm />
               <article className="panel" style={{ marginTop: 16 }}>
                 <div className="panel__header"><div><h2>Sessão da conta</h2><p>Encerre seu acesso ao StockMain neste dispositivo.</p></div></div>
-                <div className="profile-editor__actions"><button className="button button--secondary" type="button" onClick={onLogout}>Sair da conta</button></div>
+                <div className="account-session-actions"><button className="button button--secondary" type="button" onClick={onLogout}>Sair da conta</button></div>
               </article>
               <article className="panel" style={{ marginTop: 16 }}><div className="panel__header"><div><h2>Armazenamento</h2><p>Os dados são guardados em arquivos JSON no Google Drive da aplicação.</p></div></div><p className="empty-state">O acesso ao Drive é interno. Você não precisa conectar uma conta Google.</p></article>
             </>
