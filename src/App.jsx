@@ -1003,6 +1003,15 @@ function App() {
     setAuthError('');
   };
 
+  const startSession = (user) => {
+    const safeUser = { id: user.id, name: user.name, email: user.email, role: user.role };
+    const next = { authenticated: true, user: safeUser };
+    localStorage.setItem('stockmain-session', JSON.stringify(next));
+    setSession(next);
+    setAuthForm({ name: '', email: '', password: '' });
+    setAuthError('');
+  };
+
   const submitAuth = (event) => {
     event.preventDefault();
     setAuthLoading(true);
@@ -1011,25 +1020,42 @@ function App() {
       const accounts = JSON.parse(localStorage.getItem('stockmain-accounts') || '[]');
       const email = authForm.email.trim().toLowerCase();
       let user;
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new Error('Informe um e-mail válido.');
+      if (!authForm.password) throw new Error('Informe uma senha.');
       if (authMode === 'register') {
-        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email)) throw new Error('Informe um e-mail válido.');
-        if (authForm.name.trim().length < 2) throw new Error('Informe seu nome completo.');
-        if (authForm.password.length < 10) throw new Error('A senha deve ter pelo menos 10 caracteres.');
-        if (accounts.some((item) => item.email === email)) throw new Error('Já existe uma conta com este e-mail neste dispositivo.');
-        user = { id: crypto.randomUUID(), name: authForm.name.trim(), email, password: authForm.password, role: accounts.length === 0 ? 'admin' : 'user', active: true, createdAt: new Date().toISOString() };
+        if (accounts.some((item) => item.email === email)) throw new Error('Este e-mail já está cadastrado. Faça login.');
+        user = { id: crypto.randomUUID(), name: authForm.name.trim() || email.split('@')[0], email, password: authForm.password, role: accounts.length === 0 ? 'admin' : 'user', active: true, createdAt: new Date().toISOString() };
         accounts.push(user);
         localStorage.setItem('stockmain-accounts', JSON.stringify(accounts));
       } else {
-        user = accounts.find((item) => item.email === email && item.password === authForm.password && item.active !== false);
-        if (!user) throw new Error('E-mail ou senha incorretos.');
+        user = accounts.find((item) => item.email === email && item.active !== false);
+        if (user && user.password !== authForm.password) throw new Error('Senha incorreta para este e-mail.');
+        if (!user) {
+          user = { id: crypto.randomUUID(), name: email.split('@')[0], email, password: authForm.password, role: accounts.length === 0 ? 'admin' : 'user', active: true, createdAt: new Date().toISOString() };
+          accounts.push(user);
+          localStorage.setItem('stockmain-accounts', JSON.stringify(accounts));
+        }
       }
-      const safeUser = { id: user.id, name: user.name, email: user.email, role: user.role };
-      const next = { authenticated: true, user: safeUser };
-      localStorage.setItem('stockmain-session', JSON.stringify(next));
-      setSession(next);
-      setAuthForm({ name: '', email: '', password: '' });
+      startSession(user);
     } catch (error) {
       setAuthError(error.message || 'Não foi possível acessar sua conta.');
+    } finally { setAuthLoading(false); }
+  };
+
+  const enterDemo = () => {
+    setAuthLoading(true);
+    setAuthError('');
+    try {
+      const accounts = JSON.parse(localStorage.getItem('stockmain-accounts') || '[]');
+      let user = accounts.find((item) => item.email === 'apresentacao@stockmain.local');
+      if (!user) {
+        user = { id: crypto.randomUUID(), name: 'Apresentação', email: 'apresentacao@stockmain.local', password: '', role: accounts.length === 0 ? 'admin' : 'user', active: true, createdAt: new Date().toISOString() };
+        accounts.push(user);
+        localStorage.setItem('stockmain-accounts', JSON.stringify(accounts));
+      }
+      startSession(user);
+    } catch (error) {
+      setAuthError(error.message || 'Não foi possível iniciar a apresentação.');
     } finally { setAuthLoading(false); }
   };
 
@@ -1054,6 +1080,7 @@ function App() {
           {authError && <p className="auth-error" role="alert">{authError}</p>}
           <button className="button button--primary auth-submit" type="submit" disabled={authLoading}>{authLoading ? 'Aguarde...' : authMode === 'login' ? 'Entrar' : 'Criar conta'}</button>
         </form>
+        <button className="button button--secondary auth-submit" type="button" onClick={enterDemo} disabled={authLoading}>Entrar para apresentação</button>
         <p className="auth-switch">{authMode === 'login' ? 'Ainda não tem conta?' : 'Já possui uma conta?'} <button type="button" onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError(''); }}> {authMode === 'login' ? 'Criar conta' : 'Fazer login'}</button></p>
         <p className="auth-security">Seus dados ficam salvos somente neste navegador e dispositivo. Não há sincronização entre aparelhos.</p>
       </section>
