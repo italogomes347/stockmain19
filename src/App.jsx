@@ -1020,6 +1020,7 @@ function App() {
       const accounts = JSON.parse(localStorage.getItem('stockmain-accounts') || '[]');
       const email = authForm.email.trim().toLowerCase();
       let user;
+      if (authMode === 'login' && !email && !authForm.password) { enterDemo(); return; }
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new Error('Informe um e-mail válido.');
       if (!authForm.password) throw new Error('Informe uma senha.');
       if (authMode === 'register') {
