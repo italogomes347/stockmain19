@@ -400,6 +400,9 @@ body {
 
   .navigation + .navigation {
     flex: 0 0 auto;
+    margin-left: 18px;
+    padding-left: 18px;
+    border-left: 1px solid #e9e6e2;
   }
 
   .navigation__item {
