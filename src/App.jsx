@@ -1074,13 +1074,12 @@ function App() {
         <p className="auth-description">{authMode === 'login' ? 'Entre para acessar os dados do seu estoque neste dispositivo.' : 'Cadastre sua conta para começar a organizar seu estoque.'}</p>
         <form className="auth-form" onSubmit={submitAuth}>
           {authMode === 'register' && <label>Nome completo<input name="name" value={authForm.name} onChange={updateAuthField} autoComplete="name" maxLength="80" /></label>}
-          <label>E-mail<input name="email" type="email" value={authForm.email} onChange={updateAuthField} autoComplete="email" maxLength="254" required /></label>
-          <label>Senha<input name="password" type="password" value={authForm.password} onChange={updateAuthField} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} maxLength="128" required /></label>
+          <label>E-mail<input name="email" type="email" value={authForm.email} onChange={updateAuthField} autoComplete="email" maxLength="254" required={authMode === 'register'} /></label>
+          <label>Senha<input name="password" type="password" value={authForm.password} onChange={updateAuthField} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} maxLength="128" required={authMode === 'register'} /></label>
           {authMode === 'register' && <small className="auth-hint">Escolha uma senha para acessar sua conta neste dispositivo.</small>}
           {authError && <p className="auth-error" role="alert">{authError}</p>}
           <button className="button button--primary auth-submit" type="submit" disabled={authLoading}>{authLoading ? 'Aguarde...' : authMode === 'login' ? 'Entrar' : 'Criar conta'}</button>
         </form>
-        <button className="button button--secondary auth-submit" type="button" onClick={enterDemo} disabled={authLoading}>Entrar para apresentação</button>
         <p className="auth-switch">{authMode === 'login' ? 'Ainda não tem conta?' : 'Já possui uma conta?'} <button type="button" onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError(''); }}> {authMode === 'login' ? 'Criar conta' : 'Fazer login'}</button></p>
         <p className="auth-security">Seus dados ficam salvos somente neste navegador e dispositivo. Não há sincronização entre aparelhos.</p>
       </section>
