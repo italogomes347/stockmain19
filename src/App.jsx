@@ -206,8 +206,9 @@ function MobileWorkspace({ user, activePage, products, activities, filteredProdu
   } else if (activePage === 'Categorias') {
     content = (
       <section className="mobile-section mobile-section--first">
-        <div className="mobile-section__heading"><div><h2>Categorias cadastradas</h2><p>Organização dos produtos por grupo</p></div></div>
-        <div className="mobile-card-list">{getCategoryData(products).map((category) => <article className="mobile-info-card" key={category.name}><span className="mobile-info-card__icon"><Tags size={19} /></span><div><strong>{category.name}</strong><small>{category.count} produtos</small></div><b>{category.share}</b></article>)}</div>
+        <div className="mobile-section__heading"><div><h2>Categorias cadastradas</h2><p>Produtos agrupados por categoria</p></div><span className="category-total">{getCategoryData(products).length} grupos</span></div>
+        <div className="category-card-grid category-card-grid--mobile">{getCategoryData(products).map((category) => <article className="category-card" key={category.name}><div className="category-card__top"><span className="category-card__icon"><Tags size={19} /></span><span className="category-card__share">{category.share} do total</span></div><strong className="category-card__name">{category.name}</strong><div className="category-card__bottom"><span>{category.count} {category.count === 1 ? 'produto' : 'produtos'}</span><span className="category-card__bar"><i style={{ width: category.share }} /></span></div></article>)}</div>
+        {!getCategoryData(products).length && <div className="mobile-empty"><Tags size={22} /><strong>Nenhuma categoria cadastrada</strong><span>As categorias aparecerão aqui quando houver produtos.</span></div>}
       </section>
     );
   } else if (activePage === 'Fornecedores') {
@@ -902,8 +903,9 @@ function InventoryApp({ user, onLogout, onProfileUpdate }) {
           )}
           {activePage === 'Categorias' && (
             <>
-              <section className="welcome-section"><div><div className="eyebrow"><Tags size={14} /> ORGANIZAÇÃO</div><h1>Categorias</h1><p>Visão das categorias presentes nos produtos cadastrados.</p></div></section>
-              <article className="panel"><div className="panel__header"><div><h2>Categorias encontradas</h2><p>Calculadas a partir dos produtos cadastrados</p></div></div><div className="table-wrap"><table className="products-table"><thead><tr><th>CATEGORIA</th><th>PRODUTOS</th></tr></thead><tbody>{[...new Set(products.map((product) => product.category).filter(Boolean))].sort().map((category) => <tr key={category}><td><strong>{category}</strong></td><td>{products.filter((product) => product.category === category).length}</td></tr>)}{!products.length && <tr><td className="empty-state" colSpan="2">Cadastre produtos para visualizar as categorias.</td></tr>}</tbody></table></div></article>
+              <section className="welcome-section"><div><div className="eyebrow"><Tags size={14} /> ORGANIZAÇÃO</div><h1>Categorias</h1><p>Visualize a distribuição dos produtos em cada grupo.</p></div><div className="welcome-section__actions"><span className="category-total">{getCategoryData(products).length} categorias</span></div></section>
+              <section className="category-card-grid">{getCategoryData(products).map((category) => <article className="category-card" key={category.name}><div className="category-card__top"><span className="category-card__icon"><Tags size={20} /></span><span className="category-card__share">{category.share} do total</span></div><strong className="category-card__name">{category.name}</strong><div className="category-card__bottom"><span>{category.count} {category.count === 1 ? 'produto' : 'produtos'}</span><span className="category-card__bar"><i style={{ width: category.share }} /></span></div></article>)}</section>
+              {!getCategoryData(products).length && <article className="panel"><div className="empty-state"><Tags size={22} /><strong>Nenhuma categoria cadastrada</strong><p>Cadastre produtos para visualizar a organização por categorias.</p></div></article>}
             </>
           )}
           {activePage === 'Fornecedores' && <SuppliersPanel role={user?.role} />}
