@@ -391,17 +391,18 @@ body {
 
   .navigation {
     display: flex;
-    flex: 1 1 auto;
+    flex: 1 1 0%;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     min-width: 0;
     margin: 0;
   }
 
   .navigation + .navigation {
     flex: 0 0 auto;
-    margin-left: 18px;
-    padding-left: 18px;
+    gap: 10px;
+    margin-left: auto;
+    padding-left: 28px;
     border-left: 1px solid #e9e6e2;
   }
 
