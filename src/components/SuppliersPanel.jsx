@@ -6,6 +6,7 @@ const blank = { name: '', email: '', password: '', role: 'supplier' };
 
 export default function SuppliersPanel({ role = 'user' }) {
   const admin = role === 'admin';
+  if (!admin) return <section className='panel'><h2>Acesso restrito</h2><p>Somente o administrador pode acessar esta área.</p></section>;
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
