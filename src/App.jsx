@@ -1073,10 +1073,10 @@ function App() {
         <h1>{authMode === 'login' ? 'Acesse sua conta' : 'Crie sua conta'}</h1>
         <p className="auth-description">{authMode === 'login' ? 'Entre para acessar os dados do seu estoque neste dispositivo.' : 'Cadastre sua conta para começar a organizar seu estoque.'}</p>
         <form className="auth-form" onSubmit={submitAuth}>
-          {authMode === 'register' && <label>Nome completo<input name="name" value={authForm.name} onChange={updateAuthField} autoComplete="name" maxLength="80" required /></label>}
+          {authMode === 'register' && <label>Nome completo<input name="name" value={authForm.name} onChange={updateAuthField} autoComplete="name" maxLength="80" /></label>}
           <label>E-mail<input name="email" type="email" value={authForm.email} onChange={updateAuthField} autoComplete="email" maxLength="254" required /></label>
-          <label>Senha<input name="password" type="password" value={authForm.password} onChange={updateAuthField} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} minLength="10" maxLength="128" required /></label>
-          {authMode === 'register' && <small className="auth-hint">Sua senha deve ter pelo menos 10 caracteres.</small>}
+          <label>Senha<input name="password" type="password" value={authForm.password} onChange={updateAuthField} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} maxLength="128" required /></label>
+          {authMode === 'register' && <small className="auth-hint">Escolha uma senha para acessar sua conta neste dispositivo.</small>}
           {authError && <p className="auth-error" role="alert">{authError}</p>}
           <button className="button button--primary auth-submit" type="submit" disabled={authLoading}>{authLoading ? 'Aguarde...' : authMode === 'login' ? 'Entrar' : 'Criar conta'}</button>
         </form>
