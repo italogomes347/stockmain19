@@ -996,7 +996,15 @@ function App() {
       const active = JSON.parse(localStorage.getItem('stockmain-session') || 'null');
       const accounts = JSON.parse(localStorage.getItem('stockmain-accounts') || '[]');
       const user = accounts.find((item) => item.id === active?.user?.id);
-      if (user && user.active !== false) setSession({ authenticated: true, user: { id: user.id, name: user.name, email: user.email, role: user.role } });
+      if (user && user.active !== false) {
+        const role = user.email === ADMIN_EMAIL ? 'admin' : 'user';
+        if (user.role !== role) {
+          const index = accounts.findIndex((item) => item.id === user.id);
+          accounts[index] = { ...user, role };
+          localStorage.setItem('stockmain-accounts', JSON.stringify(accounts));
+        }
+        setSession({ authenticated: true, user: { id: user.id, name: user.name, email: user.email, role } });
+      }
     } catch { localStorage.removeItem('stockmain-session'); }
     setCheckingSession(false);
   }, []);
@@ -1067,7 +1075,7 @@ function App() {
       const accounts = JSON.parse(localStorage.getItem('stockmain-accounts') || '[]');
       let user = accounts.find((item) => item.email === 'apresentacao@stockmain.local');
       if (!user) {
-        user = { id: crypto.randomUUID(), name: 'Apresentação', email: 'apresentacao@stockmain.local', password: '', role: accounts.length === 0 ? 'admin' : 'user', active: true, createdAt: new Date().toISOString() };
+        user = { id: crypto.randomUUID(), name: 'Apresentação', email: 'apresentacao@stockmain.local', password: '', role: 'user', active: true, createdAt: new Date().toISOString() };
         accounts.push(user);
         localStorage.setItem('stockmain-accounts', JSON.stringify(accounts));
       }
