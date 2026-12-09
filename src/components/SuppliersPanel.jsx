@@ -6,7 +6,6 @@ const blank = { name: '', email: '', password: '', role: 'supplier' };
 
 export default function SuppliersPanel({ role = 'user' }) {
   const admin = role === 'admin';
-  if (!admin) return <section className='panel'><h2>Acesso restrito</h2><p>Somente o administrador pode acessar esta área.</p></section>;
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -72,6 +71,8 @@ export default function SuppliersPanel({ role = 'user' }) {
 
   const suppliers = users.filter((u) => u.role === 'supplier').length;
   const normals = users.filter((u) => u.role === 'user').length;
+
+  if (!admin) return <section className='panel'><h2>Acesso restrito</h2><p>Somente o administrador pode acessar esta área.</p></section>;
 
   return <div className="supplier-admin">
     <section className="welcome-section supplier-admin__welcome">
