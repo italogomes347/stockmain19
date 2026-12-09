@@ -1,14 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { localRequest } from '../services/api.js';
 import { KeyRound, Pencil, Plus, RefreshCw, ShieldCheck, Trash2, Users, X } from 'lucide-react';
-
-async function request(action, payload = {}) {
-  const response = await fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ action, ...payload }) });
-  const raw = await response.text();
-  let data = {};
-  try { data = raw ? JSON.parse(raw) : {}; } catch { throw new Error('Resposta inválida do servidor.'); }
-  if (!response.ok) throw new Error(data.error || 'Não foi possível concluir a operação.');
-  return data;
-}
+const request = localRequest;
 const blank = { name: '', email: '', password: '', role: 'supplier' };
 
 export default function SuppliersPanel({ role = 'user' }) {
@@ -69,7 +62,7 @@ export default function SuppliersPanel({ role = 'user' }) {
   };
 
   const remove = async (item) => {
-    if (!window.confirm(`Excluir a conta de ${item.name} (${item.email})? Os arquivos de estoque também serão enviados à lixeira do Drive.`)) return;
+    if (!window.confirm(`Excluir a conta de ${item.name} (${item.email})? Os dados locais desta conta também serão excluídos.`)) return;
     setBusy(true); setError(''); setNotice('');
     try { await request('deleteManagedUser', { userId: item.id }); setNotice('Conta excluída.'); await refresh(); }
     catch (e) { setError(e.message); }
@@ -111,11 +104,11 @@ export default function SuppliersPanel({ role = 'user' }) {
 
     <section className="panel supplier-admin__list-panel">
       <div className="panel__header"><div><h2>{admin ? 'Contas cadastradas' : 'Diretório de fornecedores'}</h2><p>{admin ? 'Usuários registrados nesta aplicação.' : 'Somente contas com perfil de fornecedor.'}</p></div><span className="supplier-admin__count">{users.length} {users.length === 1 ? 'conta' : 'contas'}</span></div>
-      {loading ? <div className="supplier-admin__empty"><RefreshCw size={20}/> Carregando dados do Google Drive...</div> : users.length === 0 ? <div className="supplier-admin__empty"><Users size={24}/><strong>Nenhuma conta encontrada</strong><span>{admin ? 'Crie uma conta para começar.' : 'Ainda não há fornecedores cadastrados.'}</span></div> :
+      {loading ? <div className="supplier-admin__empty"><RefreshCw size={20}/> Carregando contas salvas neste dispositivo...</div> : users.length === 0 ? <div className="supplier-admin__empty"><Users size={24}/><strong>Nenhuma conta encontrada</strong><span>{admin ? 'Crie uma conta para começar.' : 'Ainda não há fornecedores cadastrados.'}</span></div> :
         <div className="supplier-admin__table-wrap"><table className="supplier-admin__table"><thead><tr><th>USUÁRIO</th><th>E-MAIL</th><th>PERFIL</th><th>CADASTRO</th>{admin && <th>AÇÕES</th>}</tr></thead><tbody>
           {users.map(item => <tr key={item.id}><td><div className="supplier-admin__identity"><span>{(item.name || 'U').slice(0,2).toUpperCase()}</span><strong>{item.name}</strong></div></td><td>{item.email}</td><td><span className={`supplier-admin__role supplier-admin__role--${item.role}`}>{item.role === 'admin' ? 'Administrador' : item.role === 'supplier' ? 'Fornecedor' : 'Conta normal'}</span></td><td>{item.createdAt ? new Date(item.createdAt).toLocaleDateString('pt-BR') : '—'}</td>{admin && <td><div className="supplier-admin__actions">{item.role === 'admin' ? <span className="supplier-admin__protected"><ShieldCheck size={14}/> Protegido</span> : <><button className="icon-button" type="button" title="Editar conta" onClick={() => edit(item)} disabled={busy}><Pencil size={15}/></button><button className="icon-button" type="button" title="Redefinir senha" onClick={() => {setResetTarget(item);setFormOpen(false);setNewPassword('');}} disabled={busy}><KeyRound size={15}/></button><button className="icon-button supplier-admin__delete" type="button" title="Excluir conta" onClick={() => remove(item)} disabled={busy}><Trash2 size={15}/></button></>}</div></td>}</tr>)}
         </tbody></table></div>}
-      <div className="supplier-admin__security"><ShieldCheck size={16}/><span>As senhas são armazenadas com hash criptográfico e nunca são exibidas. O administrador pode redefini-las, mas não consultar a senha atual.</span></div>
+      <div className="supplier-admin__security"><ShieldCheck size={16}/><span>As contas e senhas ficam armazenadas localmente neste navegador. Este modelo não oferece autenticação segura para uso com dados sensíveis.</span></div>
     </section>
   </div>;
 }

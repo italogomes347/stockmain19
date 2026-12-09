@@ -351,7 +351,7 @@ function InventoryApp({ user, onLogout, onProfileUpdate }) {
         setProfileForm({ name: profile.name || user?.name || '', avatar: profile.avatar || '' });
       })
       .catch(() => {
-        if (active) setStorageError('Não foi possível sincronizar os dados com o Google Drive.');
+        if (active) setStorageError('Não foi possível acessar os dados salvos neste navegador.');
       });
     return () => {
       active = false;
@@ -501,7 +501,7 @@ function InventoryApp({ user, onLogout, onProfileUpdate }) {
       } else {
         setProducts(products);
         setActivities(activities);
-        setStorageError(error.message || 'Não foi possível salvar no Google Drive. As alterações locais foram revertidas.');
+        setStorageError(error.message || 'Não foi possível salvar os dados neste dispositivo.');
       }
     } finally {
       saveInFlightRef.current = false;
@@ -548,7 +548,7 @@ function InventoryApp({ user, onLogout, onProfileUpdate }) {
       } else {
         setProducts(previousProducts);
         setActivities(previousActivities);
-        setStorageError(error.message || 'Não foi possível salvar as alterações do produto no Google Drive.');
+        setStorageError(error.message || 'Não foi possível salvar as alterações do produto neste dispositivo.');
       }
     } finally {
       saveInFlightRef.current = false;
@@ -600,7 +600,7 @@ function InventoryApp({ user, onLogout, onProfileUpdate }) {
       } else {
         setProducts(products);
         setActivities(activities);
-        setStorageError(error.message || 'Não foi possível salvar a movimentação no Google Drive. A alteração local foi revertida.');
+        setStorageError(error.message || 'Não foi possível salvar a movimentação neste dispositivo.');
       }
     } finally {
       saveInFlightRef.current = false;
@@ -949,7 +949,7 @@ function InventoryApp({ user, onLogout, onProfileUpdate }) {
                 <div className="panel__header"><div><h2>Sessão da conta</h2><p>Encerre seu acesso ao StockMain neste dispositivo.</p></div></div>
                 <div className="account-session-actions"><button className="button button--secondary" type="button" onClick={onLogout}>Sair da conta</button></div>
               </article>
-              <article className="panel" style={{ marginTop: 16 }}><div className="panel__header"><div><h2>Armazenamento</h2><p>Os dados são guardados em arquivos JSON no Google Drive da aplicação.</p></div></div><p className="empty-state">O acesso ao Drive é interno. Você não precisa conectar uma conta Google.</p></article>
+              <article className="panel" style={{ marginTop: 16 }}><div className="panel__header"><div><h2>Armazenamento</h2><p>Os dados ficam salvos neste navegador, neste dispositivo.</p></div></div><p className="empty-state">Não há sincronização entre dispositivos. Faça backups periódicos dos seus dados.</p></article>
             </>
           )}
         </div>
@@ -987,171 +987,105 @@ function App() {
   const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
-  const [adminSetupAvailable, setAdminSetupAvailable] = useState(false);
-  const [adminSetupToken, setAdminSetupToken] = useState('');
 
   useEffect(() => {
-    fetch('/api', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
-      cache: 'no-store',
-      body: JSON.stringify({ action: 'adminSetupStatus' })
-    })
-      .then((response) => response.json())
-      .then((data) => setAdminSetupAvailable(Boolean(data.setupAvailable)))
-      .catch(() => setAdminSetupAvailable(false));
+    try {
+      const active = JSON.parse(localStorage.getItem('stockmain-session') || 'null');
+      const accounts = JSON.parse(localStorage.getItem('stockmain-accounts') || '[]');
+      const user = accounts.find((item) => item.id === active?.user?.id);
+      if (user && user.active !== false) setSession({ authenticated: true, user: { id: user.id, name: user.name, email: user.email, role: user.role } });
+    } catch { localStorage.removeItem('stockmain-session'); }
+    setCheckingSession(false);
   }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 10000);
-
-    fetch('/api', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'session' }),
-      credentials: 'same-origin',
-      signal: controller.signal
-    })
-      .then(async (response) => {
-        const data = await parseApiResponse(response);
-        if (!response.ok) throw new Error(data.error || 'Não foi possível verificar sua sessão.');
-        return data;
-      })
-      .then((data) => {
-        if (data.authenticated) setSession(data);
-      })
-      .catch((error) => {
-        setAuthError(error.name === 'AbortError'
-          ? 'O servidor demorou para responder. Verifique a conexão e tente novamente.'
-          : error.message || 'Não foi possível verificar sua sessão. Tente novamente.');
-      })
-      .finally(() => {
-        window.clearTimeout(timeoutId);
-        setCheckingSession(false);
-      });
-
-    return () => {
-      window.clearTimeout(timeoutId);
-      controller.abort();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!session?.user?.id) return undefined;
-    let active = true;
-    let checking = false;
-    const syncSession = async () => {
-      if (checking) return;
-      checking = true;
-      try {
-        const response = await fetch('/api', {
-          method: 'POST',
-          credentials: 'same-origin',
-          cache: 'no-store',
-          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
-          body: JSON.stringify({ action: 'session' })
-        });
-        const data = await parseApiResponse(response);
-        if (!active) return;
-        if (!response.ok || !data.authenticated) {
-          setSession(null);
-          return;
-        }
-        setSession((current) => {
-          if (!current || current.user?.id !== data.user?.id) return current;
-          return { ...current, user: data.user };
-        });
-      } catch (error) {
-        if (active) console.warn('Não foi possível verificar a sessão nesta tentativa.', error);
-      } finally {
-        checking = false;
-      }
-    };
-    const intervalId = window.setInterval(syncSession, 3000);
-    return () => {
-      active = false;
-      window.clearInterval(intervalId);
-    };
-  }, [session?.user?.id]);
 
   const updateAuthField = (event) => {
     setAuthForm((current) => ({ ...current, [event.target.name]: event.target.value }));
     setAuthError('');
   };
 
-  const submitAuth = async (event) => {
+  const startSession = (user) => {
+    const safeUser = { id: user.id, name: user.name, email: user.email, role: user.role };
+    const next = { authenticated: true, user: safeUser };
+    localStorage.setItem('stockmain-session', JSON.stringify(next));
+    setSession(next);
+    setAuthForm({ name: '', email: '', password: '' });
+    setAuthError('');
+  };
+
+  const submitAuth = (event) => {
     event.preventDefault();
     setAuthLoading(true);
     setAuthError('');
     try {
-      const response = await fetch('/api', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify(authMode === 'adminSetup'
-          ? { action: 'bootstrapAdmin', token: adminSetupToken, name: authForm.name, password: authForm.password }
-          : { action: authMode, ...authForm })
-      });
-      const data = await parseApiResponse(response);
-      if (!response.ok) throw new Error(data.error || 'Não foi possível autenticar.');
-      if (!data.authenticated || !data.user) throw new Error('O servidor não confirmou a autenticação. Tente novamente.');
-      setSession(data);
+      const accounts = JSON.parse(localStorage.getItem('stockmain-accounts') || '[]');
+      const email = authForm.email.trim().toLowerCase();
+      let user;
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new Error('Informe um e-mail válido.');
+      if (!authForm.password) throw new Error('Informe uma senha.');
+      if (authMode === 'register') {
+        if (accounts.some((item) => item.email === email)) throw new Error('Este e-mail já está cadastrado. Faça login.');
+        user = { id: crypto.randomUUID(), name: authForm.name.trim() || email.split('@')[0], email, password: authForm.password, role: accounts.length === 0 ? 'admin' : 'user', active: true, createdAt: new Date().toISOString() };
+        accounts.push(user);
+        localStorage.setItem('stockmain-accounts', JSON.stringify(accounts));
+      } else {
+        user = accounts.find((item) => item.email === email && item.active !== false);
+        if (user && user.password !== authForm.password) throw new Error('Senha incorreta para este e-mail.');
+        if (!user) {
+          user = { id: crypto.randomUUID(), name: email.split('@')[0], email, password: authForm.password, role: accounts.length === 0 ? 'admin' : 'user', active: true, createdAt: new Date().toISOString() };
+          accounts.push(user);
+          localStorage.setItem('stockmain-accounts', JSON.stringify(accounts));
+        }
+      }
+      startSession(user);
     } catch (error) {
-      setAuthError(error.message || 'Falha ao conectar com o servidor.');
-    } finally {
-      setAuthLoading(false);
-    }
+      setAuthError(error.message || 'Não foi possível acessar sua conta.');
+    } finally { setAuthLoading(false); }
   };
 
-  const logout = async () => {
+  const enterDemo = () => {
+    setAuthLoading(true);
+    setAuthError('');
     try {
-      await fetch('/api', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ action: 'logout' })
-      });
-    } finally {
-      setSession(null);
-    }
+      const accounts = JSON.parse(localStorage.getItem('stockmain-accounts') || '[]');
+      let user = accounts.find((item) => item.email === 'apresentacao@stockmain.local');
+      if (!user) {
+        user = { id: crypto.randomUUID(), name: 'Apresentação', email: 'apresentacao@stockmain.local', password: '', role: accounts.length === 0 ? 'admin' : 'user', active: true, createdAt: new Date().toISOString() };
+        accounts.push(user);
+        localStorage.setItem('stockmain-accounts', JSON.stringify(accounts));
+      }
+      startSession(user);
+    } catch (error) {
+      setAuthError(error.message || 'Não foi possível iniciar a apresentação.');
+    } finally { setAuthLoading(false); }
+  };
+
+  const logout = () => {
+    localStorage.removeItem('stockmain-session');
+    setSession(null);
   };
 
   if (checkingSession) return <main className="auth-screen"><div className="auth-card"><span className="auth-brand">stock<span>main</span></span><p>Verificando sua sessão...</p></div></main>;
-
-  if (!session) {
-    return (
-      <main className="auth-screen">
-        <section className="auth-card">
-          <span className="auth-brand">stock<span>main</span></span>
-          <p className="auth-eyebrow">GESTÃO INTELIGENTE DE ESTOQUE</p>
-          <h1>{authMode === 'adminSetup' ? 'Configurar administrador' : authMode === 'login' ? 'Acesse sua conta' : 'Crie sua conta'}</h1>
-          <p className="auth-description">{authMode === 'adminSetup' ? 'Crie a conta principal do StockMain com acesso administrativo.' : authMode === 'login' ? 'Entre para acessar os dados do seu estoque.' : 'Cadastre-se para criar seu espaço de trabalho.'}</p>
-          <form className="auth-form" onSubmit={submitAuth}>
-            {(authMode === 'register' || authMode === 'adminSetup') && <label>Nome completo<input name="name" value={authForm.name} onChange={updateAuthField} autoComplete="name" maxLength="80" required /></label>}
-            {authMode === 'adminSetup' ? (
-              <>
-                <label>E-mail administrativo<input value="italocaco101@gmail.com" readOnly /></label>
-                <label>Chave de configuração<input type="password" value={adminSetupToken} onChange={(event) => setAdminSetupToken(event.target.value)} autoComplete="off" required /></label>
-              </>
-            ) : (
-              <label>E-mail<input name="email" type="email" value={authForm.email} onChange={updateAuthField} autoComplete="email" maxLength="254" required /></label>
-            )}
-            <label>Senha<input name="password" type="password" value={authForm.password} onChange={updateAuthField} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} minLength={10} maxLength={128} required /></label>
-            {(authMode === 'register' || authMode === 'adminSetup') && <small className="auth-hint">Sua senha deve ter entre 10 e 128 caracteres.</small>}
-            {authError && <p className="auth-error" role="alert">{authError}</p>}
-            <button className="button button--primary auth-submit" type="submit" disabled={authLoading}>{authLoading ? 'Aguarde...' : authMode === 'adminSetup' ? 'Criar administrador' : authMode === 'login' ? 'Entrar' : 'Criar conta'}</button>
-          </form>
-          <p className="auth-switch">{authMode === 'login' ? 'Ainda não tem conta?' : 'Já possui uma conta?'} <button type="button" onClick={() => { setAuthMode(authMode === 'adminSetup' ? 'login' : authMode === 'login' ? 'register' : 'login'); setAuthError(''); }}> {authMode === 'login' ? 'Criar conta' : 'Fazer login'}</button></p>
-          {authMode === 'login' && adminSetupAvailable && <p className="auth-switch"><button type="button" onClick={() => { setAuthMode('adminSetup'); setAuthError(''); }}>Configurar conta administradora</button></p>}
-          <p className="auth-security">O estoque é compartilhado entre as contas autorizadas e armazenado no Google Drive da aplicação.</p>
-        </section>
-      </main>
-    );
-  }
-
+  if (!session) return (
+    <main className="auth-screen">
+      <section className="auth-card">
+        <span className="auth-brand">stock<span>main</span></span>
+        <p className="auth-eyebrow">GESTÃO INTELIGENTE DE ESTOQUE</p>
+        <h1>{authMode === 'login' ? 'Acesse sua conta' : 'Crie sua conta'}</h1>
+        <p className="auth-description">{authMode === 'login' ? 'Entre para acessar os dados do seu estoque neste dispositivo.' : 'Cadastre sua conta para começar a organizar seu estoque.'}</p>
+        <form className="auth-form" onSubmit={submitAuth}>
+          {authMode === 'register' && <label>Nome completo<input name="name" value={authForm.name} onChange={updateAuthField} autoComplete="name" maxLength="80" /></label>}
+          <label>E-mail<input name="email" type="email" value={authForm.email} onChange={updateAuthField} autoComplete="email" maxLength="254" required /></label>
+          <label>Senha<input name="password" type="password" value={authForm.password} onChange={updateAuthField} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} maxLength="128" required /></label>
+          {authMode === 'register' && <small className="auth-hint">Escolha uma senha para acessar sua conta neste dispositivo.</small>}
+          {authError && <p className="auth-error" role="alert">{authError}</p>}
+          <button className="button button--primary auth-submit" type="submit" disabled={authLoading}>{authLoading ? 'Aguarde...' : authMode === 'login' ? 'Entrar' : 'Criar conta'}</button>
+        </form>
+        <button className="button button--secondary auth-submit" type="button" onClick={enterDemo} disabled={authLoading}>Entrar para apresentação</button>
+        <p className="auth-switch">{authMode === 'login' ? 'Ainda não tem conta?' : 'Já possui uma conta?'} <button type="button" onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError(''); }}> {authMode === 'login' ? 'Criar conta' : 'Fazer login'}</button></p>
+        <p className="auth-security">Seus dados ficam salvos somente neste navegador e dispositivo. Não há sincronização entre aparelhos.</p>
+      </section>
+    </main>
+  );
   return <InventoryApp user={session.user} onLogout={logout} onProfileUpdate={(profile) => setSession((current) => current ? ({ ...current, user: { ...current.user, name: profile.name, email: profile.email } }) : current)} />;
 }
-
 export default App;
