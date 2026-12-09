@@ -1,3 +1,4 @@
+import { STARTER_PRODUCTS } from '../data/initialData.js';
 const PREFIX = 'stockmain-data-v1';
 const read = (key, fallback) => { try { const value = JSON.parse(localStorage.getItem(key)); return value ?? fallback; } catch { return fallback; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { throw new Error('O armazenamento deste navegador está cheio. Exporte seus dados e libere espaço.'); } };
@@ -7,7 +8,22 @@ const profileKey = () => PREFIX + ':' + userId() + ':profile';
 const accounts = () => read('stockmain-accounts', []);
 const saveAccounts = (value) => write('stockmain-accounts', value);
 const publicUser = (u) => ({ id:u.id, name:u.name, email:u.email, role:u.role, active:u.active !== false, createdAt:u.createdAt });
-export async function getInventory() { return read(inventoryKey(), { products:[], activities:[], updatedAt:'' }); }
+export async function getInventory() {
+ const key = inventoryKey();
+ const data = read(key, { products:[], activities:[], updatedAt:'' });
+ const existing = Array.isArray(data.products) ? data.products : [];
+ const existingIds = new Set(existing.map((product) => String(product.id)));
+ const missing = STARTER_PRODUCTS.filter((product) => !existingIds.has(product.id));
+ if (missing.length) {
+   const products = [...existing, ...missing];
+   const activities = Array.isArray(data.activities) ? [...data.activities] : [];
+   activities.unshift({ id: 'catalogo-inicial-stockmain', title: 'Catálogo inicial adicionado', detail: missing.length + ' produtos iniciais adicionados ao estoque.', time: new Date().toLocaleString('pt-BR'), type: 'ajuste', createdAt: new Date().toISOString() });
+   const next = { ...data, products, activities: activities.slice(0, 500), updatedAt: new Date().toISOString() };
+   write(key, next);
+   return next;
+ }
+ return data;
+}
 export async function saveInventory(data) { write(inventoryKey(), { ...data, updatedAt:new Date().toISOString() }); return { success:true }; }
 export async function getProfile() { return { profile:read(profileKey(), {}) }; }
 export async function updateProfile(profile) { write(profileKey(), profile); const list=accounts(); const i=list.findIndex(u=>u.id===userId()); if(i>=0){list[i]={...list[i],name:profile.name};saveAccounts(list);} return { profile }; }
