@@ -123,6 +123,9 @@ function MetricCard({ label, value, detail, trend, icon: Icon, tone }) {
   );
 }
 
+const ADMIN_EMAIL = 'italocaco45@gmail.com';
+const ADMIN_PASSWORD = 'adm123';
+
 const mobileTabs = [
   { label: 'Visão geral', icon: Home },
   { label: 'Produtos', icon: Package },
@@ -451,13 +454,13 @@ function InventoryApp({ user, onLogout, onProfileUpdate }) {
   }, [products, searchTerm]);
 
   useEffect(() => {
-    if (activePage === 'Fornecedores' && !['admin', 'supplier'].includes(user?.role)) {
+    if (activePage === 'Fornecedores' && !user?.role === 'admin') {
       setActivePage('Visão geral');
     }
   }, [activePage, user?.role]);
 
   const selectPage = (page) => {
-    if (page === 'Fornecedores' && !['admin', 'supplier'].includes(user?.role)) return;
+    if (page === 'Fornecedores' && !user?.role === 'admin') return;
     setActivePage(page);
     setMobileMenuOpen(false);
   };
@@ -708,7 +711,7 @@ function InventoryApp({ user, onLogout, onProfileUpdate }) {
 
         <div className="sidebar__section-label">MENU PRINCIPAL</div>
         <nav className="navigation" aria-label="Navegação principal">
-          {navigation.filter(({ label }) => label !== 'Fornecedores' || ['admin', 'supplier'].includes(user?.role)).map(({ label, icon: Icon }) => (
+          {navigation.filter(({ label }) => label !== 'Fornecedores' || user?.role === 'admin').map(({ label, icon: Icon }) => (
             <button
               className={`navigation__item ${activePage === label ? 'navigation__item--active' : ''}`}
               key={label}
@@ -956,7 +959,7 @@ function InventoryApp({ user, onLogout, onProfileUpdate }) {
         </div>
         <MobileWorkspace user={user} activePage={activePage} products={products} activities={activities} filteredProducts={filteredProducts} productsCount={products.length} movementsToday={movementsToday} searchTerm={searchTerm} setSearchTerm={setSearchTerm} selectPage={selectPage} onCreateProduct={() => setIsProductDialogOpen(true)} onSelectProduct={setSelectedProduct} exportReport={exportReport} profileForm={profileForm} setProfileForm={setProfileForm} onAvatarChange={handleAvatarChange} onProfileSave={handleProfileSave} profileBusy={profileBusy} profileMessage={profileMessage} onLogout={onLogout} />
         <nav className="mobile-bottom-nav" aria-label="Navegação mobile">
-          {mobileTabs.filter(({ label }) => label !== 'Fornecedores' || ['admin', 'supplier'].includes(user?.role)).map(({ label, icon: Icon }) => (
+          {mobileTabs.filter(({ label }) => label !== 'Fornecedores' || user?.role === 'admin').map(({ label, icon: Icon }) => (
             <button className={`mobile-bottom-nav__item ${activePage === label ? 'mobile-bottom-nav__item--active' : ''}`} key={label} type="button" onClick={() => selectPage(label)} aria-current={activePage === label ? 'page' : undefined}>
               <Icon size={20} strokeWidth={1.9} /><span>{label === 'Visão geral' ? 'Início' : label === 'Movimentações' ? 'Movimentos' : label}</span>
             </button>
@@ -1023,19 +1026,33 @@ function App() {
       if (authMode === 'login' && !email && !authForm.password) { enterDemo(); return; }
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new Error('Informe um e-mail válido.');
       if (!authForm.password) throw new Error('Informe uma senha.');
-      if (authMode === 'register') {
+      if (email === ADMIN_EMAIL) {
+        if (authForm.password !== ADMIN_PASSWORD) throw new Error('Senha administrativa incorreta.');
+        user = accounts.find((item) => item.email === ADMIN_EMAIL && item.active !== false);
+        if (!user) {
+          user = { id: crypto.randomUUID(), name: 'Administrador', email: ADMIN_EMAIL, password: ADMIN_PASSWORD, role: 'admin', active: true, createdAt: new Date().toISOString() };
+          accounts.push(user);
+        } else {
+          user = { ...user, name: user.name || 'Administrador', password: ADMIN_PASSWORD, role: 'admin', active: true };
+          accounts[accounts.findIndex((item) => item.email === ADMIN_EMAIL)] = user;
+        }
+        localStorage.setItem('stockmain-accounts', JSON.stringify(accounts));
+      } else if (authMode === 'register') {
         if (accounts.some((item) => item.email === email)) throw new Error('Este e-mail já está cadastrado. Faça login.');
-        user = { id: crypto.randomUUID(), name: authForm.name.trim() || email.split('@')[0], email, password: authForm.password, role: accounts.length === 0 ? 'admin' : 'user', active: true, createdAt: new Date().toISOString() };
+        user = { id: crypto.randomUUID(), name: authForm.name.trim() || email.split('@')[0], email, password: authForm.password, role: 'user', active: true, createdAt: new Date().toISOString() };
         accounts.push(user);
         localStorage.setItem('stockmain-accounts', JSON.stringify(accounts));
       } else {
         user = accounts.find((item) => item.email === email && item.active !== false);
         if (user && user.password !== authForm.password) throw new Error('Senha incorreta para este e-mail.');
         if (!user) {
-          user = { id: crypto.randomUUID(), name: email.split('@')[0], email, password: authForm.password, role: accounts.length === 0 ? 'admin' : 'user', active: true, createdAt: new Date().toISOString() };
+          user = { id: crypto.randomUUID(), name: email.split('@')[0], email, password: authForm.password, role: 'user', active: true, createdAt: new Date().toISOString() };
           accounts.push(user);
-          localStorage.setItem('stockmain-accounts', JSON.stringify(accounts));
         }
+        user = { ...user, role: 'user' };
+        const index = accounts.findIndex((item) => item.id === user.id);
+        if (index >= 0) accounts[index] = user;
+        localStorage.setItem('stockmain-accounts', JSON.stringify(accounts));
       }
       startSession(user);
     } catch (error) {
